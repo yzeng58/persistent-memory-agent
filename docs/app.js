@@ -61,7 +61,7 @@ const reportSourceActivities = [
     query: 'Google: "restaurants in Bellevue"',
     operations: [
       ["📍", "Google Maps", 'Search "restaurants in Bellevue"', "24 options"],
-      ["📅", "Calendar", "Check today's lunch window and location", "12–1 PM"],
+      ["📅", "Calendar", "Check today's lunch window and location", "12 to 1 PM"],
       ["💳", "Card offers", "Match dining credits and cashback", "3 offers"],
       ["🧠", "Food memory", "Filter by saved preferences", "2 picks"],
     ],
@@ -212,7 +212,7 @@ function resetAnimation() {
   showPreparation(
     "Searching your inbox",
     ["Gmail · API", "Outlook · Chrome"],
-    "Automatically choosing the best available access method for each account.",
+    "Using the access method configured for each account.",
   );
   showToolPreview("gmail", "Gmail API");
   dayHeading.className = "day-heading";
@@ -298,8 +298,8 @@ function playAnimation() {
   schedule(() => preparationPanel.classList.add("visible"), 2850);
   schedule(() => {
     showAdNarration(
-      "Your day. Optimized.",
-      "Turns your messages, calendars, and commitments into a prioritized day.",
+      "What needs your attention today",
+      "Pulls together your messages, calendars, and commitments.",
     );
   }, 3000);
   schedule(() => dayHeading.classList.add("visible"), 4500);
@@ -339,14 +339,14 @@ function playAnimation() {
     showPreparation(
       "Your briefing is ready",
       ["8 sources checked", "6 reports prepared"],
-      "Every result is ready to open as a focused analysis.",
+      "The six reports are ready to open.",
     );
   }, 23800);
   schedule(() => {
     cursor.classList.add("hidden");
     showAdNarration(
-      "Knows your network.",
-      "Understands who Marcus is and what this relationship requires.",
+      "It knows who Marcus is.",
+      "Loads his role, current project, and preferred channel before replying.",
     );
     showPreparation(
       "Understanding your request",
@@ -366,8 +366,8 @@ function playAnimation() {
   }, 52000);
   schedule(() => {
     showAdNarration(
-      "Knows how to talk.",
-      "Chooses the right channel, reads the context, and drafts in your established tone.",
+      "It reads before it drafts.",
+      "Checks the channel, conversation, and your usual tone before writing.",
     );
   }, 57500);
   conversationSteps.forEach((step, index) => {
@@ -428,13 +428,13 @@ function playAnimation() {
   schedule(() => {
     cursor.classList.remove("clicking");
     showAdNarration(
-      "The market. Explored for you.",
-      "Scans filings, news, prices, and emerging opportunities.",
+      "What the market screen found today",
+      "Checks filings, news, and prices before making a recommendation.",
     );
     showPreparation(
       "Screening today's market",
       ["6 news sweeps", "113 tickers", "SEC EDGAR"],
-      "Reading every source first — nothing is recommended until the evidence is in.",
+      "Reading the sources before making a recommendation.",
     );
     investmentSteps.forEach((step) => step.classList.remove("visible"));
     showToolPreview("market", "Terminal · investor-agent MCP");
@@ -456,13 +456,13 @@ function playAnimation() {
   }, 33900);
   schedule(() => {
     showAdNarration(
-      "It reads everything first.",
-      "Nine sectors, 113 tickers, every morning — before it forms an opinion.",
+      "It checks the full list.",
+      "Nine sectors and 113 tickers before it forms an opinion.",
     );
     showPreparation(
       "Reading every ticker it tracks",
       ["9 sectors", "113 ticker files"],
-      "No shortlist — it opens the whole universe before deciding anything.",
+      "No shortlist. It opens the full set before deciding anything.",
     );
     scrollDetailTo(scanRows[0]);
   }, 34000);
@@ -494,8 +494,8 @@ function playAnimation() {
   });
   schedule(() => {
     showAdNarration(
-      "It will tell you to do nothing.",
-      "113 screened, 0 recommended — with the evidence for it and against it.",
+      "Sometimes the answer is to do nothing.",
+      "It screened 113 tickers and recommended none.",
     );
     showPreparation("Writing today's verdict", ["Discipline rules", "Nothing invented"], "If nothing qualifies, it says so.");
     scrollDetailTo(closingAction);

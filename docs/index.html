@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta
       name="description"
-      content="Most failures of general-purpose assistants can be addressed by a memory system with one canonical place for each piece and a written path from every task that needs it."
+      content="Why I built my personal AI assistant around structured memory and explicit routing."
     >
-    <title>Personal AI Is a Memory Architecture Problem</title>
+    <title>Why I Built My Personal AI Around Structured Memory</title>
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="doc.css?v=17">
   </head>
@@ -33,22 +33,20 @@
       <article class="paper">
         <header class="paper-header">
           <p class="eyebrow">FIELD NOTES &middot; AUGUST 2026</p>
-          <h1>Personal AI Is a Memory Architecture Problem</h1>
+          <h1>Why I Built My Personal AI Around Structured Memory</h1>
           <p class="dek">
-            Most of the problems I encountered with general-purpose assistants
-            looked unrelated: they forgot facts about me, failed to maintain
-            what they wrote, surfaced irrelevant context, kept facts that were
-            no longer true, and gave generic advice. But all five came down to
-            the same issue: what the system stores and how a task reaches it. I
-            found that they can be addressed by a carefully designed memory
-            system that satisfies two criteria: (1) every piece of information
-            or behavior has one canonical place; and (2) every task that needs
-            it has a written path to that place. I built such a system and now
-            use it across work and daily life. The remaining problem is
-            architectural. A model can follow a structure once it exists, but
-            it still cannot decide reliably when to reuse, split, move, or
-            create components. The next step is to train models to make those
-            decisions themselves.
+            I use AI assistants for work and daily life, and I kept running
+            into the same failures. They forgot details I had already
+            explained, duplicated code they had written, pulled in context that
+            did not apply, and kept using facts that had expired. I eventually
+            stopped treating these as separate bugs. In my system, they were
+            mostly routing problems: the information had no stable home, or the
+            agent had no reliable path back to it. The design I ended up with
+            has two rules. Each piece of information or behavior has one
+            canonical location, and every task that needs it has an explicit
+            route there. The model can follow this structure. What it still
+            struggles with is changing the structure without duplicating or
+            orphaning things.
           </p>
           <div class="paper-meta">
             <span>Yuchen Zeng</span>
@@ -64,12 +62,12 @@
             <p>CONTENTS</p>
             <nav aria-label="Article sections">
               <a href="#shortfalls">1. Why I built my own personal assistant</a>
-              <a class="toc-sub" href="#shortfalls">1.1 It does not know me</a>
-              <a class="toc-sub" href="#shortfalls">1.2 It does not maintain what it writes</a>
+              <a class="toc-sub" href="#shortfalls">1.1 It does not know enough about me</a>
+              <a class="toc-sub" href="#shortfalls">1.2 It does not maintain the project</a>
               <a class="toc-sub" href="#shortfalls">1.3 It brings up what I did not ask about</a>
               <a class="toc-sub" href="#shortfalls">1.4 It holds on to what is no longer true</a>
               <a class="toc-sub" href="#shortfalls">1.5 It answers like anyone else</a>
-              <a href="#approach">2. Organized memory is all you need</a>
+              <a href="#approach">2. Two rules that made the system work</a>
               <a class="toc-sub" href="#approach">2.1 Case 1: Sending one email</a>
               <a class="toc-sub" href="#approach">2.2 Case 2: Booking a flight</a>
               <a class="toc-sub" href="#approach">2.3 Case 3: The second experiment</a>
@@ -80,13 +78,13 @@
               <a href="#system">3. What the system looks like now</a>
               <a class="toc-sub" href="#system">3.1 What it knows about me</a>
               <a class="toc-sub" href="#system">3.2 What it can do</a>
-              <a href="#future">4. Future directions</a>
+              <a href="#future">4. What the system still cannot do</a>
             </nav>
             <div class="implementation-note">
               <strong>What is shown</strong>
               <span>
-                This page shows the structure, counts, and rules. The charter,
-                modules, credentials, and personal record are private.
+                The diagrams show the structure, file counts, and routing
+                rules, not the contents of my personal files.
               </span>
             </div>
           </aside>
@@ -98,72 +96,67 @@
 
               <p>
                 I use Codex, Claude Code, and Copilot CLI every day. Each of
-                them will hold on to a rough picture of who I am. Without a
-                carefully designed harness, none of them keeps the rules and
-                the details across the many different things I need help with.
-                That is what stops them from being a real personal assistant. A
-                real one, in my view, should be in charge of everything about
-                me.
+                them can hold on to a rough picture of who I am for a while.
+                But none of them carries the right rules and details across all
+                the things I ask it to do. I wanted an assistant I could
+                actually hand work to without explaining my preferences,
+                accounts, and past decisions from scratch each time.
               </p>
 
-              <h3>1.1 It does not know me</h3>
+              <h3>1.1 It does not know enough about me</h3>
 
               <p>
-                It is worth starting with what the phrase means. Booking a
-                flight? Sending an email? By that description, plenty of
-                assistants already qualify. But do you actually use Codex,
-                Claude Code, or Copilot CLI to book a flight or send an email?
+                Booking a flight and sending an email are standard assistant
+                demos. Both sound easy until the assistant has to make the
+                small personal choices I normally make without thinking.
               </p>
 
-              <p>No.</p>
+              <p>That is where the handoff breaks.</p>
 
               <div class="scenario-box">
                 <p class="scenario-title">Scenario 1. Booking a flight</p>
                 <p>
-                  I ask it to book a flight. To do that it needs to know which
+                  I ask it to book a flight. It needs to know which
                   cards I hold and which one to pay with, which airline I
-                  collect miles on, and what I am optimising for. It knows none
-                  of that, so it comes back with flights I would not have
-                  picked, and I go and book it myself.
+                  collect miles on, and what I am optimizing for. It knows none
+                  of that. The results are not the flights I would pick, so I
+                  end up booking the trip myself.
                 </p>
               </div>
 
               <div class="scenario-box">
                 <p class="scenario-title">Scenario 2. Sending an email</p>
                 <p>
-                  I ask it to email someone. It does not know which of my
+                  I ask it to email someone. It doesn't know which of my
                   accounts to send from, and I keep several for different
-                  purposes. It cannot find the recipient&rsquo;s address without
+                  purposes. It can't find the recipient&rsquo;s address without
                   being told. The draft comes back in the wrong register, so I
                   specify the tone as well. By the time I have specified all of
-                  it, I have written the email.
+                  it, I have basically written the email.
                 </p>
               </div>
 
               <p>
-                Both times the work came back to me, and for the same reason.
-                Nothing it needed was written down anywhere it could reach.
+                In both cases, the work came back to me. The assistant needed
+                context that existed in my head but nowhere it could reach.
               </p>
 
               <p>
-                What I set out to build is an assistant that is close to a human
-                one. Getting from an agent that knows nothing about you to one
-                that can decide and act on your behalf takes more than one fix.
-                Part of it is easy enough to picture: a decision path, written
-                down as harness, for each kind of task it has to handle. The
-                hard part is memory.
+                So I started writing down the context and the decision paths
+                needed for each kind of task. The difficult part wasn't calling
+                tools. It was deciding where all that memory should live and
+                making sure the right task could find it.
               </p>
 
-              <h3>1.2 It does not maintain what it writes</h3>
+              <h3>1.2 It does not maintain the project</h3>
 
               <p>
-                Now take a task that would take a person months rather than an
-                afternoon. Over that length, most of the work is not writing new
-                code. It is staying consistent with the code that is already
-                there. That is the part it does not do. A program that should
-                have been a thousand lines comes back as fifty thousand, because
-                every step writes its own version of what the step before it
-                already had.
+                Long projects expose a different problem. Most of the work
+                isn't writing the next block of code. It is keeping the new
+                work consistent with what is already there. Agents often miss
+                that. They implement the current request in isolation and
+                quietly create a second version of something the project
+                already owns.
               </p>
 
               <p>I run into this whenever I write a paper.</p>
@@ -181,9 +174,9 @@
               </div>
 
               <p>
-                A person would write the evaluation once and call it from every
-                experiment after that. An agent does not, unless it is told, and
-                it has to be told every time.
+                The evaluation should be written once and called by every
+                experiment. The agent won't reliably do that unless the project
+                tells it where the evaluation lives and requires reuse.
               </p>
 
               <p>The same thing happens when I ask it to save something for later.</p>
@@ -207,13 +200,12 @@
               </p>
 
               <p>
-                In both cases, what it wrote was fine on its own. What it failed
-                to maintain was the project around it.
+                The individual output was fine. The project around it was not.
               </p>
 
               <h3>1.3 It brings up what I did not ask about</h3>
 
-              <p>You have probably seen this one too.</p>
+              <p>Memory can also be correct and still be wrong for the task.</p>
 
               <div class="scenario-box">
                 <p class="scenario-title">Scenario 5. An air fryer for my parents</p>
@@ -228,16 +220,16 @@
               </div>
 
               <p>
-                Nothing it says here is false, which is what makes it awkward to
-                push back on. What comes back is true and it is simply not what I
-                asked about. Most of the time this is noise and I read past it.
+                Nothing here is false. That is exactly the problem. The
+                assistant found a real preference, attached it to the wrong
+                person, and produced a confident answer for the wrong kitchen.
               </p>
 
               <h3>1.4 It holds on to what is no longer true</h3>
 
               <p>
-                Sometimes the thing it brings back is not just beside the point.
-                It stopped being true a while ago.
+                Sometimes the retrieved memory is not merely irrelevant. It has
+                stopped being true.
               </p>
 
               <div class="scenario-box">
@@ -253,29 +245,26 @@
               </div>
 
               <p>
-                Saving something takes one sentence. Taking it back takes me
-                noticing that it is still in there, which is the part I never do.
-                So the answer gets built on top of it, and I have to catch the
-                old fact before I can use any of what it said.
+                Saving something takes one sentence. Removing it requires me to
+                notice that the system is still using it. Usually I don't
+                notice until an answer has already been built around the old
+                fact.
               </p>
 
               <p>
-                These two are the first gap seen from the other side. Nothing
-                decides what belongs to the question being asked, so the thing I
-                need can be missing and the thing I do not need can arrive, in
-                the same answer.
+                Retrieval needs more than similarity. The system has to know
+                who a fact is about, when it applies, and whether it is still
+                current.
               </p>
 
               <h3>1.5 It answers like anyone else</h3>
 
               <p>
-                The gaps above are all about what it holds on to and where. This
-                one points the other way. Sometimes I want an answer I could not
-                have taught it, because I do not have it myself. What I get
-                instead is the answer of a median person. When I bring it a
-                career question while I am upset, it tells me it will be fine.
-                That is not what I want to hear. I want it to answer like someone
-                who knows the field.
+                This one is different. Personal memory is not domain
+                expertise. Sometimes the assistant knows my context and still
+                gives me the answer of a median person. If I bring it a career
+                question while I am upset, reassurance isn't useful. I want an
+                answer from someone who understands the field.
               </p>
 
               <p>Negotiation is the clearest case.</p>
@@ -294,32 +283,31 @@
               </div>
 
               <p>
-                That is the part that decides how it goes, and it is not what the
-                average answer contains.
+                Those details decide whether the negotiation works. Generic
+                advice does not contain them.
               </p>
 
             </section>
             <section id="approach">
               <p class="section-number">02</p>
-              <h2>Organized memory is all you need</h2>
+              <h2>Two rules that made the system work</h2>
 
               <p>
-                Most of what went wrong above went away once I restructured the
-                whole memory system, with AI doing the restructuring. The design
-                came from one specific problem, so I will start there.
+                I didn't fix these problems by putting more context into every
+                prompt. I changed where information lived and how the agent
+                reached it. The turning point came from a duplicated set of
+                rules for making figures.
               </p>
 
               <p>
-                I have a skill for writing papers. Part of it is a list of rules
+                My paper-writing module had a list of rules
                 for making figures: how big the fonts have to be, which colours
                 still work when the paper is printed in black and white, what to
                 do when the legend does not fit. I built that list slowly, by
-                fixing figures that had come out badly.
-                Later I added a skill for writing blog posts, which also needs
-                figures. The assistant did not use the list I already had. It
-                worked out its own figure rules from scratch and wrote them into
-                the new skill. The two lists said roughly the same things, so I
-                left them alone.
+                fixing figures that had come out badly. Later I added a module
+                for blog posts, which also needed figures. Instead of reusing
+                the existing rules, the assistant wrote a second list. The two
+                copies looked close enough, so I left them alone.
                 A few months later one of my paper figures came out unreadable,
                 and I added a new rule to the list in the paper skill. The next
                 blog post had the same unreadable figure. The blog skill was
@@ -328,67 +316,57 @@
               </p>
 
               <p>
-                Nothing was lost or forgotten here. Both lists were sitting on
-                disk, and each skill read the right one. The problem is that the
-                same rules were stored in two places, so fixing one place could
-                never fix both.
+                The assistant had not forgotten anything. Both lists were on
+                disk, and both modules read the file they were told to read.
+                The mistake was storing one idea in two places. Updating either
+                copy could never update the other.
               </p>
 
               <p>
-                Fixing it properly takes two steps. First, the figure rules come
-                out of both skills and go into one file, so only one copy is
-                left. Second, both skills have to point at that file, otherwise
-                nobody opens it. Both steps are needed. If I only do the first, I
-                end up with a file that no skill mentions, so it never gets read.
-                If I only do the second, the two skills point at two separate
-                copies, and the copies still go out of sync.
+                The fix has two parts. Put the figure rules in one file. Then
+                make both modules point to it. A shared file without a route is
+                never opened; two routed copies still drift apart.
               </p>
 
               <p>
-                Those two steps are not specific to figures. They are the two
-                rules the whole memory system runs on. As long as both hold,
-                anything new I put into the system actually gets used, and the
-                failures from the last section stop happening.
+                These became the two rules for the rest of the system:
               </p>
 
               <ol>
                 <li>
-                  <strong>One path per piece of information.</strong> Every piece
-                  of information can be found in exactly one place. Not two
-                  places, and not &ldquo;probably somewhere&rdquo;.
+                  <strong>One owner for each piece of information.</strong>
+                  Every fact, rule, and reusable behavior has one canonical
+                  home. Not two, and not &ldquo;probably somewhere&rdquo;.
                 </li>
                 <li>
-                  <strong>A path that leads there.</strong> When a task needs that
-                  information, the harness routes to the file that holds it, so
-                  the model actually opens it. Without this, a file can sit on
-                  disk and never be read, because no instruction and no skill
-                  ever names it.
+                  <strong>An explicit route to that owner.</strong> When a task
+                  needs the information, the routing layer names the file that holds
+                  it. Otherwise the file can sit on disk forever without being
+                  read.
                 </li>
               </ol>
 
               <p>
-                Based on these two criteria, I built the memory system for my
-                personal AI assistant. The global instruction is the root of a
-                decision tree: each scenario sends the model to a specific
-                file, and that file can direct it to the next one. Sometimes the
-                structure is closer to a graph, because different branches can
-                point to the same file. Either way, the model keeps following
-                explicit paths until it has connected the memories needed for
-                the task.
+                The global instruction sits at the root of the system. It sends
+                each request to a specific file, which can name the next file
+                to open. Several routes can converge on the same owner, so the
+                structure is often closer to a graph than a tree. The important
+                part is that the route is written down. The model does not have
+                to guess where the next piece of context lives.
               </p>
 
               <p>
-                The seven cases below show how this design fixes each failure
-                from the previous section.
+                Here is what those routes look like for the seven examples
+                above.
               </p>
 
               <h3>2.1 Case 1: Sending one email</h3>
 
               <p>
-                In the last section the assistant could not send this email:
-                it did not know the address, which of my accounts to send
-                from, or how I write to this person. Here is the same request
-                now.
+                An email needs three kinds of context: the recipient, the
+                sending account, and the tone I use with that person. Those
+                details have different owners, so the request follows several
+                routes before the draft is written.
               </p>
               <!--TRACE:email-->
 <figure class="system-figure trace-figure">
@@ -466,17 +444,17 @@
 <!--/TRACE:email-->
 
               <p>
-                It works because each of those files says, in writing, which
-                file comes next.
+                No search step has to guess what comes next. Each file names the
+                next one.
               </p>
 
               <h3>2.2 Case 2: Booking a flight</h3>
 
               <p>
-                Earlier it came back with flights I would not have picked,
-                because it did not know which card to pay with or which
-                airline I collect miles on. Those facts exist now, and none of
-                them live in the travel module.
+                A flight search needs my airline preferences, payment options,
+                identity documents, and the procedure for comparing flights.
+                The travel module owns only the procedure. The personal facts
+                stay with their own files.
               </p>
               <!--TRACE:flight-->
 <figure class="system-figure trace-figure">
@@ -547,16 +525,17 @@
 <!--/TRACE:flight-->
 
               <p>
-                It works because the travel module holds only the procedure,
-                and a table inside it says which other file owns each fact the
-                procedure needs.
+                A table in the travel module says which file owns each fact the
+                booking procedure needs.
               </p>
 
               <h3>2.3 Case 3: The second experiment</h3>
 
               <p>
-                Earlier it wrote a second copy of an evaluation that already
-                existed. Nothing was missing here. It just did not look.
+                The second experiment failed even though all the necessary code
+                already existed. The agent needed a rule that forced it to
+                inspect and reuse the current implementation before writing
+                anything new.
               </p>
               <!--TRACE:experiment-->
 <figure class="system-figure trace-figure">
@@ -600,15 +579,15 @@
 <!--/TRACE:experiment-->
 
               <p>
-                It works because the rule that makes it look is in the coding
-                module, which is opened before any code gets written.
+                That rule lives in the coding module, which is opened before
+                any code change begins.
               </p>
 
               <h3>2.4 Case 4: Saving an idea</h3>
 
               <p>
-                Earlier it saved an idea to a file and never opened that file
-                again. The file was real; nothing pointed at it.
+                Saving an idea to a file is not enough. If nothing points to
+                that file, the next session will never know it exists.
               </p>
               <!--TRACE:idea-->
 <figure class="system-figure trace-figure">
@@ -647,17 +626,16 @@
 <!--/TRACE:idea-->
 
               <p>
-                It works because saving is two writes rather than one: the
-                file, and a line naming it in some file that will be opened
-                later.
+                So saving requires two writes: the new file and a pointer from
+                a file the agent already knows to open.
               </p>
 
               <h3>2.5 Case 5: An air fryer for my parents</h3>
 
               <p>
-                Earlier it ruled out the large air fryers because my counter
-                space is tight, even though the air fryer was for my parents.
-                Here is the same question now.
+                The air-fryer request should use facts about my parents, not
+                facts about my apartment. Filing preferences under the person
+                they describe makes that distinction explicit.
               </p>
               <!--TRACE:gift-->
 <figure class="system-figure trace-figure">
@@ -710,16 +688,15 @@
 <!--/TRACE:gift-->
 
               <p>
-                It works because facts are filed under whoever they are about,
-                so nothing on this path leads to my apartment.
+                Nothing on this route leads to my apartment, so its constraints
+                never enter the answer.
               </p>
 
               <h3>2.6 Case 6: A deadline that passed</h3>
 
               <p>
-                Earlier a deadline I mentioned once was still shaping answers
-                months after it had passed, and I was never going to go back
-                and take it out.
+                A deadline is temporary state, not a permanent fact about me.
+                It needs an expiration path from the moment it is stored.
               </p>
               <!--TRACE:deadline-->
 <figure class="system-figure trace-figure">
@@ -774,17 +751,17 @@
 <!--/TRACE:deadline-->
 
               <p>
-                It works because a deadline is not stored alongside the facts
-                about me: it goes in the reminder file, where every entry
-                carries a date and a status.
+                Deadlines go into the reminder file, where every entry has a
+                date and a status. They don't sit beside long-lived personal
+                facts.
               </p>
 
               <h3>2.7 Case 7: Pushing back on a rent increase</h3>
 
               <p>
-                Earlier the answer was the advice anyone would give: be
-                polite, explain the situation, ask whether there is any
-                flexibility. What was missing was not a fact about me.
+                The rent question did not need another fact about me. It needed
+                a negotiation process, evidence about the local market, and a
+                check for weak moves before the draft reached me.
               </p>
               <!--TRACE:rent-->
 <figure class="system-figure trace-figure">
@@ -830,8 +807,8 @@
 <!--/TRACE:rent-->
 
               <p>
-                It works because the draft has to survive a list of moves that
-                read as weak before it ever reaches me.
+                The draft is checked against that list and rewritten if it gives
+                away my bargaining position.
               </p>
 
             </section>
@@ -840,18 +817,16 @@
               <h2>What the system looks like now</h2>
 
               <p>
-                This is what the system looks like after being used across many
-                parts of my life. The first half shows the personal information
-                it maintains. The second shows the work it can do with that
-                information.
+                After several years of use, the system has two main layers:
+                long-lived personal information and modules that act on it.
               </p>
 
               <h3>3.1 What it knows about me</h3>
 
               <p>
-                Nine areas hold personal information that should last. I do not
-                show the contents, only what each area is for and how many files
-                it contains.
+                I keep long-lived personal information in nine areas. The table
+                shows what each area is for and how many files it contains, but
+                not the files themselves.
               </p>
 
               <div class="schema-table-wrap">
@@ -914,10 +889,10 @@
               </div>
 
               <p>
-                The areas are very different in size.
+                The areas are intentionally different in size.
                 <code>living/</code> is about one hundred times larger than
-                <code>education/</code>. That is fine because the folders give
-                information an address; they are not meant to be equal in size.
+                <code>education/</code>. The folders give information an
+                address; they are not meant to be balanced.
                 Four flat files,
                 <code>academic.md</code>, <code>career.md</code>,
                 <code>identity.md</code>, and <code>side-business.md</code>,
@@ -930,9 +905,8 @@
 
               <p>
                 The system has 72 modules, each responsible for one kind of
-                task. I list 70 below. I hide two because their names reveal
-                private information. Four names marked with &lowast; replace
-                internal tool names with general names.
+                task. The list below shows 70 of them. I omit two names and use
+                generic labels for the four marked with &lowast;.
               </p>
 
               <h4>Running the system</h4>
@@ -1031,43 +1005,39 @@
 
             <section id="future">
               <p class="section-number">04</p>
-              <h2>Future directions</h2>
+              <h2>What the system still cannot do</h2>
 
               <p>
-                The system can follow an architecture once a person has designed
-                it. It cannot yet design that architecture reliably. Each new
-                fact, rule, or piece of code creates a structural choice: add it
-                to an existing file, create a new file, split a branch, reuse an
-                abstraction, or move ownership somewhere else. I call the
-                capability needed to make those choices
-                <em>architectural reasoning</em>: placing a local change inside
-                a global structure while preserving one owner for each piece,
-                the paths that reach it, and the dependencies that already rely
-                on it. Address-space induction is the memory-specific form of
-                the same capability.
+                The system follows an architecture well once someone has
+                designed it. It is much less reliable at deciding how that
+                architecture should change. Every new fact, rule, or piece of
+                code raises a placement question. Should it go into an existing
+                file? Does a branch need to split? Is there already an
+                abstraction to reuse? I call this <em>architectural
+                reasoning</em>: making a local change without creating a second
+                owner, breaking an existing route, or leaving a new component
+                disconnected. For memory, the same problem can be described as
+                address-space induction.
               </p>
 
               <p>
-                The next question is whether a model can learn to make these
-                decisions on its own. Training can start with an existing system
-                and one new requirement, such as a feature to implement or a new
-                kind of information to store. The model has to decide what to
-                reuse, what to split, and where the new code or information
-                belongs, then update any routes and callers affected by that
-                choice. The result can be judged by the same two rules from
-                Section 2: each piece of information or behavior has one place,
-                and every task that needs it has a path to that place. The goal
-                is to make those two rules hold not just after one change, but
-                across a long sequence of them.
+                I want to know whether a model can learn these decisions from a
+                sequence of changes. Give it an existing system and one new
+                requirement. It must choose what to reuse, what to split, and
+                where the new code or information belongs, then repair every
+                route and caller affected by that choice. The same two rules
+                provide a simple test: one owner for each piece, and a route
+                from every task that needs it. The difficult part is keeping
+                both rules true after the hundredth change, not just the first.
               </p>
             </section>
 
             <footer class="paper-footer">
               <strong>Persistent Personal Assistant</strong>
               <span>
-                Yuchen Zeng designed and built this system. The charter,
-                modules, credentials, and personal record are private. The demo
-                uses replacement names and details.
+                Yuchen Zeng designed and built this system. The demo uses
+                replacement names and details; the underlying personal files
+                are not part of this site.
               </span>
             </footer>
           </div>
