@@ -9,3 +9,5 @@ dist/
 build/
 *.egg-info/
 .github/hooks/
+
+.github/instructions/skill-table.instructions.md
